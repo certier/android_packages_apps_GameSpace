@@ -77,6 +77,8 @@ private const val DRAG_THRESHOLD_DP = 12
 fun GameBarView(
     showFps: Boolean,
     fpsText: String,
+    showRam: Boolean,
+    ramText: String,
     isLocked: Boolean,
     isIdle: Boolean,
     idleAlpha: Float,
@@ -88,6 +90,7 @@ fun GameBarView(
     pillExpanded: Boolean,
     barTopPx: Int,
     onToggleFps: () -> Unit,
+    onToggleRam: () -> Unit,
     onExpanded: () -> Unit,
     onCollapsed: () -> Unit,
     collapseRequestKey: Int,
@@ -181,6 +184,8 @@ fun GameBarView(
                     dockedOnLeft = dockedOnLeft,
                     showFps = showFps,
                     fpsText = fpsText,
+                    showRam = showRam,
+                    ramText = ramText,
                     idleAlpha = animatedPillAlpha,
                     pointerModifier = pointerModifier,
                     onTap = {
@@ -196,7 +201,9 @@ fun GameBarView(
                     mapperEnabled = mapperEnabled,
                     dockedOnLeft = dockedOnLeft,
                     showFps = showFps,
+                    showRam = showRam,
                     onToggleFps = onToggleFps,
+                    onToggleRam = onToggleRam,
                     onShowPanel = onShowPanel,
                     onToggleLock = onToggleLock,
                     onMapControls = onMapControls,
@@ -241,25 +248,33 @@ private fun PillTab(
     dockedOnLeft: Boolean,
     showFps: Boolean,
     fpsText: String,
+    showRam: Boolean,
+    ramText: String,
     idleAlpha: Float,
     pointerModifier: Modifier,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (showFps) {
+    if (showFps || showRam) {
+        val indicatorText = when {
+            showFps && showRam -> "$fpsText · $ramText"
+            showFps -> fpsText
+            else -> ramText
+        }
         Box(
             modifier = modifier
-                .size(FPS_CIRCLE_SIZE_DP.dp)
+                .width(if (showFps && showRam) 66.dp else FPS_CIRCLE_SIZE_DP.dp)
+                .height(FPS_CIRCLE_SIZE_DP.dp)
                 .alpha(idleAlpha)
                 .then(pointerModifier)
                 .pointerInput(onTap) { detectTapGestures(onTap = { onTap() }) }
-                .border(0.5.dp, Color.White.copy(alpha = 0.4f), CircleShape)
-                .clip(CircleShape)
+                .border(0.5.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(50))
+                .clip(RoundedCornerShape(50))
                 .background(Color(0xCC1A1A1A)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = fpsText,
+                text = indicatorText,
                 color = Color.White,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -308,7 +323,9 @@ private fun VerticalPill(
     mapperEnabled: Boolean,
     dockedOnLeft: Boolean,
     showFps: Boolean,
+    showRam: Boolean,
     onToggleFps: () -> Unit,
+    onToggleRam: () -> Unit,
     onShowPanel: () -> Unit,
     onToggleLock: () -> Unit,
     onMapControls: () -> Unit,
@@ -335,6 +352,17 @@ private fun VerticalPill(
                 painter = painterResource(R.drawable.ic_fps),
                 contentDescription = null,
                 tint = if (showFps) MaterialTheme.colorScheme.primary else Color.White,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        IconButton(
+            onClick = onToggleRam,
+            modifier = Modifier.size(PILL_BUTTON_SIZE_DP.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.memory),
+                contentDescription = "Toggle RAM monitor",
+                tint = if (showRam) MaterialTheme.colorScheme.primary else Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }

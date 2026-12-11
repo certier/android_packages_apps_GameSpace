@@ -43,6 +43,10 @@ class AppSettings @Inject constructor(private val context: Context) {
         get() = db.getBoolean("show_fps", false)
         set(point) = db.edit().putBoolean("show_fps", point).apply()
 
+    var showRam: Boolean
+        get() = db.getBoolean(KEY_SHOW_RAM, true)
+        set(value) = db.edit().putBoolean(KEY_SHOW_RAM, value).apply()
+
     var noAutoBrightness
         get() = db.getBoolean(KEY_AUTO_BRIGHTNESS_DISABLE, true)
         set(it) = db.edit().putBoolean(KEY_AUTO_BRIGHTNESS_DISABLE, it).apply()
@@ -124,6 +128,7 @@ class AppSettings @Inject constructor(private val context: Context) {
         const val KEY_TILE_ORDER = "tile_order"
         const val KEY_BRIGHTNESS_ENABLED = "brightness_enabled"
         const val KEY_FPS_GRAPH_ENABLED = "fps_graph_enabled"
+        const val KEY_SHOW_RAM = "show_ram"
         const val KEY_QUICK_START_APPS = "quick_start_apps"
         const val KEY_CALL_OVERLAY_ENABLED = "call_overlay_enabled"
         const val KEY_ICON_IDLE_ALPHA = "gamespace_icon_idle_alpha"

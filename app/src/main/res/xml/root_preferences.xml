@@ -32,7 +32,7 @@
             android:key="game_memory_management"
             android:title="@string/game_memory_management_title"
             android:summary="@string/game_memory_management_summary"
-            android:defaultValue="false" />
+            android:defaultValue="true" />
 
         <SwitchPreferenceCompat
             android:key="game_cache_management"

@@ -15,7 +15,6 @@
  */
 package io.chaldeaprjkt.gamespace.gamebar.tiles
 
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -32,6 +31,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.android.axion.platform.AxPlatformClient
 import io.chaldeaprjkt.gamespace.R
 import io.chaldeaprjkt.gamespace.data.AppSettings
+import io.chaldeaprjkt.gamespace.data.GameOptimizationManager
 import io.chaldeaprjkt.gamespace.data.SystemSettings
 import io.chaldeaprjkt.gamespace.gamebar.RefreshRateLock
 import javax.inject.Inject
@@ -123,6 +123,7 @@ class TileRepository @Inject constructor(
     private val context: Context,
     private val appSettings: AppSettings,
     private val systemSettings: SystemSettings,
+    private val gameOptimization: GameOptimizationManager,
 ) {
     private lateinit var platform: AxPlatformClient
 
@@ -206,17 +207,8 @@ class TileRepository @Inject constructor(
     }
 
     private fun clearBackgroundProcesses() {
-        val activityManager: ActivityManager = context.getSystemService(ActivityManager::class.java)
-        val runningApps = activityManager.runningAppProcesses ?: return
-        var memoryBoosted = false
-        runningApps.forEach { processInfo ->
-            if (processInfo.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) {
-                activityManager.killBackgroundProcesses(processInfo.processName)
-                memoryBoosted = true
-            }
-        }
-        if (memoryBoosted)
-            Toast.makeText(context, context.getString(R.string.game_memory_boosted), Toast.LENGTH_SHORT).show()
+        gameOptimization.reclaimNow()
+        Toast.makeText(context, context.getString(R.string.game_memory_boosted), Toast.LENGTH_SHORT).show()
     }
 
     fun updateTileSelection(selectedIds: List<String>) {

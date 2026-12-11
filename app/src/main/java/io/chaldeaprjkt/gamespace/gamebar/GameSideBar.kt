@@ -20,6 +20,7 @@ package io.chaldeaprjkt.gamespace.gamebar
 
 import android.annotation.SuppressLint
 import android.app.ActivityTaskManager
+import android.app.ActivityManager
 import android.content.*
 import android.content.res.Configuration
 import android.graphics.PixelFormat
@@ -110,6 +111,15 @@ class GameSidebar(
 
     private val showFpsState = mutableStateOf(false)
     private val fpsTextState = mutableStateOf("")
+    private val showRamState = mutableStateOf(true)
+    private val ramTextState = mutableStateOf("--.-G")
+    private val memoryUpdateRunnable = object : Runnable {
+        override fun run() {
+            if (!showRamState.value) return
+            updateRamText()
+            handler.postDelayed(this, RAM_REFRESH_INTERVAL_MS)
+        }
+    }
     private val isLockedState = mutableStateOf(false)
     private val isIdleState = mutableStateOf(true)
     private val collapseRequestState = mutableIntStateOf(0)
@@ -149,6 +159,8 @@ class GameSidebar(
                             GameBarView(
                                 showFps = showFpsState.value,
                                 fpsText = fpsTextState.value,
+                                showRam = showRamState.value,
+                                ramText = ramTextState.value,
                                 isLocked = isLockedState.value,
                                 isIdle = isIdleState.value,
                                 idleAlpha = (appSettings.iconIdleAlpha / 100f).coerceAtLeast(0.05f),
@@ -164,6 +176,13 @@ class GameSidebar(
                                     showFpsState.value = !showFpsState.value
                                     appSettings.showFps = showFpsState.value
                                     updateFpsTracking()
+                                    scheduleIdle()
+                                },
+                                onToggleRam = {
+                                    showRamState.value = !showRamState.value
+                                    appSettings.showRam = showRamState.value
+                                    if (showRamState.value) startRamTracking()
+                                    else handler.removeCallbacks(memoryUpdateRunnable)
                                     scheduleIdle()
                                 },
                                 pillExpanded = pillExpandedState.value,
@@ -219,6 +238,8 @@ class GameSidebar(
             mapperController.onGameStart(packageName)
         }
         platform.addListener(recordingListener)
+        showRamState.value = appSettings.showRam
+        startRamTracking()
         handler.post {
             if (!::gameBarView.isInitialized) return@post
             runCatching {
@@ -235,6 +256,7 @@ class GameSidebar(
         mapperController.onGameLeave()
         platform.removeListener(recordingListener)
         stopFpsTracking()
+        handler.removeCallbacks(memoryUpdateRunnable)
         shouldClose = true
         setGestureLock(false)
         handler.removeCallbacksAndMessages(null)
@@ -481,6 +503,25 @@ class GameSidebar(
         collapseRequestState.intValue = collapseRequestState.intValue + 1
     }
 
+    private fun startRamTracking() {
+        handler.removeCallbacks(memoryUpdateRunnable)
+        if (!showRamState.value) return
+        updateRamText()
+        handler.postDelayed(memoryUpdateRunnable, RAM_REFRESH_INTERVAL_MS)
+    }
+
+    private fun updateRamText() {
+        runCatching {
+            val activityManager = context.getSystemService(ActivityManager::class.java)
+            val memoryInfo = ActivityManager.MemoryInfo()
+            activityManager.getMemoryInfo(memoryInfo)
+            val availableGb = memoryInfo.availMem / (1024.0 * 1024.0 * 1024.0)
+            ramTextState.value = String.format(java.util.Locale.US, "%.1fG", availableGb)
+        }.onFailure {
+            ramTextState.value = "--.-G"
+        }
+    }
+
     private fun updateFpsTracking() {
         if (showFpsState.value) {
             taskManager?.focusedRootTaskInfo?.taskId?.let {
@@ -512,7 +553,9 @@ class GameSidebar(
         dockGameBar()
         runCatching { wm.updateViewLayout(gameBarView, gameBarLayoutParam) }
         showFpsState.value = appSettings.showFps
+        showRamState.value = appSettings.showRam
         updateFpsTracking()
+        if (showRamState.value) startRamTracking()
         setGestureLock(appSettings.lockGesture)
         scheduleIdle()
     }

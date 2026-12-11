@@ -36,6 +36,7 @@ import com.google.gson.Gson
 import androidx.preference.PreferenceManager
 import io.chaldeaprjkt.gamespace.data.AppSettings
 import io.chaldeaprjkt.gamespace.data.GameSession
+import io.chaldeaprjkt.gamespace.data.GameOptimizationManager
 import io.chaldeaprjkt.gamespace.data.SystemSettings
 import io.chaldeaprjkt.gamespace.gamebar.brightness.BrightnessInteractor
 import io.chaldeaprjkt.gamespace.gamebar.fps.FpsInteractor
@@ -50,6 +51,7 @@ class SessionService : Hilt_SessionService() {
     @Inject lateinit var appSettings: AppSettings
     @Inject lateinit var settings: SystemSettings
     @Inject lateinit var session: GameSession
+    @Inject lateinit var gameOptimization: GameOptimizationManager
     @Inject lateinit var screenUtils: ScreenUtils
     @Inject lateinit var gameModeUtils: GameModeUtils
     @Inject lateinit var callListener: CallListener
@@ -153,6 +155,7 @@ class SessionService : Hilt_SessionService() {
         
         Log.i(TAG, "Starting game session for $packageName")
         currentPackage = packageName
+        gameOptimization.startGameSession(packageName)
         ThreeFingerStateService.update(this, packageName)
         
         session.unregister()
@@ -172,6 +175,7 @@ class SessionService : Hilt_SessionService() {
     private fun stopGameSession() {
         Log.i(TAG, "Stopping game session")
 
+        gameOptimization.stopGameSession()
         sidebar.onGameLeave()
         refreshRateLock.release()
         session.unregister()
