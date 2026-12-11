@@ -1,0 +1,65 @@
+name: GameSpace Android 16 platform build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/game-session-memory-optimizer
+    paths:
+      - "app/**"
+      - ".github/workflows/build-gamespace-android16.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # This must run inside the matching crDroid Android 16 source tree.
+    # GitHub-hosted runners do not contain the platform modules or signing keys.
+    runs-on: [self-hosted, linux, crdroid-android-16]
+    timeout-minutes: 180
+    env:
+      ANDROID_BUILD_TOP: ${{ vars.ANDROID_BUILD_TOP }}
+      LUNCH_TARGET: ${{ vars.LUNCH_TARGET }}
+      GAMESPACE_SOURCE_DIR: ${{ vars.GAMESPACE_SOURCE_DIR || 'packages/apps/GameSpace' }}
+
+    steps:
+      - name: Check out GameSpace changes
+        uses: actions/checkout@v4
+
+      - name: Validate Android build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${ANDROID_BUILD_TOP}" || { echo "::error::Set repository variable ANDROID_BUILD_TOP to the Android 16 source-tree path."; exit 1; }
+          test -n "${LUNCH_TARGET}" || { echo "::error::Set repository variable LUNCH_TARGET to the exact crDroid userdebug lunch target."; exit 1; }
+          test -f "${ANDROID_BUILD_TOP}/build/envsetup.sh" || { echo "::error::ANDROID_BUILD_TOP is not a complete Android source tree."; exit 1; }
+          test -f "${ANDROID_BUILD_TOP}/build/soong/soong_ui.bash" || { echo "::error::Soong build system is missing."; exit 1; }
+
+      - name: Install this GameSpace source into the Android tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="${ANDROID_BUILD_TOP}/${GAMESPACE_SOURCE_DIR}"
+          mkdir -p "${target}"
+          rsync -a --delete --exclude='.git' "${GITHUB_WORKSPACE}/" "${target}/"
+
+      - name: Build platform-signed GameSpace APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${ANDROID_BUILD_TOP}"
+          source build/envsetup.sh
+          lunch "${LUNCH_TARGET}"
+          m GameSpace
+          test -s "${PRODUCT_OUT}/system_ext/priv-app/GameSpace/GameSpace.apk"
+          mkdir -p "${GITHUB_WORKSPACE}/dist"
+          cp "${PRODUCT_OUT}/system_ext/priv-app/GameSpace/GameSpace.apk" "${GITHUB_WORKSPACE}/dist/GameSpace-Android16-platform.apk"
+
+      - name: Upload platform APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameSpace-Android16-platform
+          path: dist/GameSpace-Android16-platform.apk
+          if-no-files-found: error
+          retention-days: 14
