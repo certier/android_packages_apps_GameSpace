@@ -637,6 +637,5 @@ class GameSidebar(
 
     companion object {
         private const val IDLE_TIMEOUT_MS = 3000L
-        private const val RAM_REFRESH_INTERVAL_MS = 1000L
     }
 }

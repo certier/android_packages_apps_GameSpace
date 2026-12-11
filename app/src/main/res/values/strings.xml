@@ -107,7 +107,6 @@
     <string name="tile_wifi">Wi-Fi</string>
     <string name="tile_dnd">DND</string>
     <string name="tile_fps_info">FPS Info</string>
-    <string name="tile_ram_info">RAM Info</string>
     <string name="tile_auto_rotate">Auto Rotate</string>
     <string name="tile_boost_memory">Boost Memory</string>
     <string name="tile_settings">Settings</string>
@@ -171,7 +170,7 @@
     <!-- Game Optimization -->
     <string name="game_optimization_title">Launch Optimization</string>
     <string name="game_memory_management_title">Smart Memory Management</string>
-    <string name="game_memory_management_summary">Automatically clear background apps when launching games</string>
+    <string name="game_memory_management_summary">Continuously reclaim cached background apps while a game is active</string>
     <string name="game_cache_management_title">Cache Management</string>
     <string name="game_cache_management_summary">Optimize game cache for faster loading times</string>
     <string name="game_memory_boosted">Memory boosted</string>
