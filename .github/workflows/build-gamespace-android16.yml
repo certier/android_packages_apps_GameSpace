@@ -42,7 +42,9 @@ jobs:
           set -euo pipefail
           target="${ANDROID_BUILD_TOP}/${GAMESPACE_SOURCE_DIR}"
           mkdir -p "${target}"
-          rsync -a --delete --exclude='.git' "${GITHUB_WORKSPACE}/" "${target}/"
+          # Never delete files from the caller's Android source tree. This runner may
+          # contain local crDroid integration files that are not part of this repo.
+          rsync -a --exclude='.git' "${GITHUB_WORKSPACE}/" "${target}/"
 
       - name: Build platform-signed GameSpace APK
         shell: bash
